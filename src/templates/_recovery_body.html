@@ -1,0 +1,7 @@
+{# Recovery code list with Download and Copy all. Used by recovery_codes.html and recovery_codes_auth.html. #}
+<div class="recovery-grid" id="recovery-codes">{% for code in codes %}<code>{{ code }}</code>{% endfor %}</div>
+<div class="recovery-tools" hidden>
+  <button class="button secondary" type="button" data-download-codes="recovery-codes">{{ icon('download', 16) }} Download (.txt)</button>
+  <button class="button secondary copy-button" type="button" data-copy="recovery-codes">Copy all</button>
+</div>
+<p class="field-help">Each code works once with your password. Never share them. They will not be shown again.</p>

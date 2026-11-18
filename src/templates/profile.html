@@ -1,0 +1,59 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="page-heading"><div><span class="eyebrow">ACCOUNT SETTINGS</span><h1>My profile</h1><p>Manage your personal details and account password.</p></div></div>
+<div class="profile-layout">
+  <aside class="panel profile-summary">
+    <span class="avatar avatar-large">{{ g.user.name[0]|upper }}</span>
+    <h2>{{ g.user.name }}</h2>
+    <p>{{ g.user.email }}</p>
+    <span class="role-badge">{{ g.user.role|capitalize }}</span>
+    <dl class="detail-list">
+      <div><dt>Username</dt><dd>{{ g.user.username }}</dd></div>
+      <div><dt>Account status</dt><dd><span class="status graded">Active</span></dd></div>
+      <div><dt>Account type</dt><dd>{{ g.user.role|capitalize }}</dd></div>
+      <div><dt>Authenticator</dt><dd><span class="status {{ 'graded' if mfa_enabled else 'pending' }}">{{ 'Enabled' if mfa_enabled else 'Not set up' }}</span></dd></div>
+      <div><dt>Academic year</dt><dd>2026 / 27</dd></div>
+    </dl>
+  </aside>
+
+  <section class="panel">
+    <div class="panel-heading"><div><h2>Personal information</h2><p>Update your details using the form below.</p></div>{{ icon('user',22) }}</div>
+    <form method="post" class="panel-body profile-form" data-detect-changes>
+      {{ portal.csrf_token }}
+      <div class="form-grid">
+        <div><label for="name">Full name</label><input id="name" name="name" value="{{ g.user.name }}" minlength="2" maxlength="80" required autocomplete="name" data-track></div>
+        <div><label for="email">Email address</label><input id="email" type="email" name="email" value="{{ g.user.email }}" maxlength="160" required autocomplete="email" pattern="[^\s@]+@[^\s@]+\.[^\s@]+" data-msg-pattern="Enter a valid email address, like you@example.com." data-track></div>
+      </div>
+
+      <div class="form-section">
+        <div class="section-heading"><div><h3>Change password <span class="field-optional">(optional)</span></h3><p>Leave these empty to keep your current password.</p></div>{{ icon('lock',20) }}</div>
+        <div class="new-password-row first">
+          <div class="form-grid">
+            <div>
+              <div class="field-head"><label for="new-password">New password</label><span class="password-strength" data-strength-for="new-password" aria-live="polite" hidden><strong></strong><span class="strength-dots" aria-hidden="true"><i></i><i></i><i></i></span></span></div>
+              <input id="new-password" type="password" name="new_password" minlength="12" maxlength="128" autocomplete="new-password" aria-describedby="new-password-meter" data-checklist data-track-filled>
+              <div class="password-meter" id="new-password-meter" data-password-meter="new-password" data-hide-empty hidden>
+                <ul class="password-rules">
+                  <li data-rule="length"><span class="sr-only"></span>At least 12 characters</li>
+                  <li data-rule="case"><span class="sr-only"></span>Upper and lower case letters</li>
+                  <li data-rule="number"><span class="sr-only"></span>A number</li>
+                  <li data-rule="symbol"><span class="sr-only"></span>A symbol</li>
+                </ul>
+              </div>
+            </div>
+            <div><div class="field-head"><label for="confirm-new-password">Confirm new password</label></div><input id="confirm-new-password" type="password" name="confirm_new_password" maxlength="128" autocomplete="new-password" data-match="new-password" data-msg-required="Re-enter your new password." data-msg-match="The new passwords do not match."></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-section confirm-section" data-show-when-changed>
+        <div class="section-heading"><div><h3>Confirm it's you</h3><p>Enter your current password to save these changes.</p></div></div>
+        <label for="password">Current password</label><input id="password" type="password" name="password" maxlength="1024" autocomplete="current-password" required data-msg-required="Enter your current password to save changes.">
+        {% if mfa_enabled %}<label for="mfa_code">Authenticator or recovery code</label><input id="mfa_code" name="mfa_code" maxlength="32" autocomplete="one-time-code" required>{% endif %}
+      </div>
+
+      <div class="form-actions"><a class="button secondary" href="{{ url_for('dashboard') }}">Cancel</a><button class="button" type="submit">Save changes {{ icon('check',17) }}</button></div>
+    </form>
+  </section>
+</div>
+{% endblock %}

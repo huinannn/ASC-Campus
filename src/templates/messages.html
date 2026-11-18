@@ -1,0 +1,101 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="page-heading">
+  <div>
+    <span class="eyebrow">COURSE COMMUNICATION</span>
+    <h1>Messages</h1>
+    <p>Message {{ 'your course lecturers' if g.user.role == 'student' else 'students enrolled in your courses' }}.</p>
+  </div>
+  {% if contacts %}<a class="button" href="#compose" data-dialog-open="compose">{{ icon('mail', 17) }} New message</a>{% endif %}
+</div>
+
+{% if not contacts %}<div class="notice"><span>No recipients yet. Your coordinator needs to assign your courses first.</span></div>{% endif %}
+
+{# Opens as a pop-up with JavaScript; without it, the "New message" link jumps here (#compose). #}
+<dialog id="compose" class="compose-dialog" aria-labelledby="compose-title">
+  <form method="post">
+    {{ portal.csrf_token }}
+    <div class="dialog-head">
+      <div><h2 id="compose-title" data-default="New message">New message</h2><p data-default="Only people in your courses can receive messages.">Only people in your courses can receive messages.</p></div>
+      <button class="dialog-close" type="button" data-dialog-close aria-label="Close">{{ icon('close', 18) }}</button>
+    </div>
+    <div class="dialog-body">
+      <blockquote class="reply-quote" hidden></blockquote>
+      <label for="recipient">Recipient</label>
+      <select id="recipient" name="recipient" required data-enhance="menu" data-msg-required="Choose who to send this message to.">
+        <option value="" selected disabled>Choose a recipient</option>
+        {% for contact in contacts %}<option value="{{ contact.id }}" data-description="{{ contact.role|capitalize }}">{{ contact.name }}</option>{% endfor %}
+      </select>
+      <label for="body">Message</label>
+      <textarea id="body" name="body" maxlength="2000" rows="7" required placeholder="Write your message" data-msg-required="Write a message before sending."></textarea>
+      <p class="char-count" data-count-for="body" aria-live="polite"></p>
+    </div>
+    <div class="dialog-actions">
+      <button class="button secondary" type="button" data-dialog-close>Cancel</button>
+      <button class="button" type="submit" data-default="Send message">Send message</button>
+    </div>
+  </form>
+</dialog>
+
+{% set contact_ids = contacts|map(attribute='id')|list %}
+<section class="panel conversation-panel">
+  <div class="panel-heading"><div><h2>Conversation history</h2><p>All messages involving your account.</p></div></div>
+  {% if total %}
+  <nav class="status-tabs" aria-label="Filter messages">
+    {% for key, label, count in tabs %}
+    <a class="status-tab{{ ' is-active' if key == box }}" {% if key == box %}aria-current="true"{% endif %} href="{{ url_for('security.messages', box=key, q=q or None, person=person) }}">{{ label }} <span class="tab-count">{{ count }}</span></a>
+    {% endfor %}
+  </nav>
+  <form class="table-tools" method="get" action="{{ url_for('security.messages') }}" data-auto-filter>
+    {% if box != 'all' %}<input type="hidden" name="box" value="{{ box }}">{% endif %}
+    <div class="search-box">
+      {{ icon('search', 17) }}
+      <label class="sr-only" for="message-search">Search messages</label>
+      <input id="message-search" type="search" name="q" value="{{ q }}" placeholder="Search messages or names" maxlength="100" autocomplete="off">
+    </div>
+    <details class="filter-menu"{% if person %} data-active{% endif %}>
+      <summary class="filter-button">{{ icon('filter', 17) }} Filter{% if person %} <span class="filter-count">{{ person|length }}</span>{% endif %} <span class="filter-chevron">{{ icon('chevron', 15) }}</span></summary>
+      <div class="filter-panel">
+        <p class="filter-heading">Person</p>
+        {% for pid, name in people %}
+        <label class="filter-option"><input type="checkbox" name="person" value="{{ pid }}"{% if pid in person %} checked{% endif %}> <span>{{ name }}</span></label>
+        {% endfor %}
+        <button class="button filter-apply" type="submit">Apply</button>
+      </div>
+    </details>
+  </form>
+  {% if q or person %}
+  <div class="filter-chips">
+    {% if q %}<a class="filter-chip" href="{{ url_for('security.messages', box=box, person=person) }}" aria-label="Remove search {{ q }}">Search: {{ q }} <span aria-hidden="true">&times;</span></a>{% endif %}
+    {% for pid, name in people if pid in person %}
+    <a class="filter-chip" href="{{ url_for('security.messages', box=box, q=q or None, person=person|reject('equalto', pid)|list) }}" aria-label="Remove filter {{ name }}">{{ name }} <span aria-hidden="true">&times;</span></a>
+    {% endfor %}
+    <a class="text-link clear-filters" href="{{ url_for('security.messages') }}">Clear all</a>
+  </div>
+  {% endif %}
+  {% endif %}
+  <div class="message-list" data-show-more="10">
+    {% for message in messages %}
+    {% set outgoing = message.sender_id == g.user.id %}
+    {% set other = message.recipient if outgoing else message.sender %}
+    {% set can_reply = not outgoing and message.sender_id in contact_ids %}
+    <article class="message-card {{ 'outgoing' if outgoing else 'incoming' }}{{ ' can-reply' if can_reply }}">
+      {% if can_reply %}<a class="message-reply-link" href="#compose" data-dialog-open="compose" data-reply-to="{{ message.sender_id }}" data-reply-name="{{ message.sender }}" data-reply-quote="{{ message.body|truncate(160) }}" aria-label="Reply to {{ message.sender }}" title="Reply to {{ message.sender }}"></a>{% endif %}
+      <span class="avatar message-avatar" aria-hidden="true">{{ other[0]|upper }}</span>
+      <div class="message-content">
+        <div class="message-meta">
+          <strong><span class="message-direction">{{ 'To' if outgoing else 'From' }}</span> {{ other }}</strong>
+          <span class="message-meta-end">
+            <small>{{ message.created }} UTC</small>
+          </span>
+        </div>
+        <p class="message-body">{% for part in message.body|message_parts %}{% if part.url %}<a href="{{ part.url }}" target="_blank" rel="noopener noreferrer">{{ part.text }}</a>{% else %}{{ part.text }}{% endif %}{% endfor %}</p>
+      </div>
+    </article>
+    {% else %}
+    {% if total %}<div class="empty-state">{{ icon('search', 30) }}<h3>No messages match</h3><p><a class="text-link" href="{{ url_for('security.messages') }}">Clear search and filters</a></p></div>
+    {% else %}<div class="empty-state">{{ icon('mail', 30) }}<h3>No messages yet</h3><p>Your course conversations will appear here.</p></div>{% endif %}
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

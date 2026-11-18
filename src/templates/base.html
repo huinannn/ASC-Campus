@@ -1,0 +1,75 @@
+{% from 'components.html' import icon %}
+<!doctype html>
+<html lang="en"{% if g.user and not public_layout and request.cookies.get('sidebar') == 'collapsed' %} class="sidebar-collapsed"{% endif %}>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Campus portal for courses, assignments and academic records.">
+  <meta name="theme-color" content="#142d35">
+  <title>Campus</title>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='sidebar-54') }}">
+  <script src="{{ url_for('static', filename='forms.js', v='40') }}" defer></script>
+</head>
+<body class="{{ 'authenticated' if g.user and not public_layout else 'public' }} {% block body_class %}{% endblock %}">
+<a class="skip-link" href="#main">Skip to content</a>
+{% if g.user and not public_layout %}
+{% set ep = request.endpoint %}
+<div class="app-shell">
+  <aside class="sidebar" aria-label="Sidebar">
+    <div class="sidebar-top">
+      <div class="sidebar-brand">
+        <button class="brand-symbol brand-toggle" type="button" aria-label="Collapse sidebar" title="Collapse sidebar">{{ icon('cap', 24) }}</button>
+        <a class="brand-text" href="{{ url_for('dashboard') }}"><strong>CAMPUS</strong><small>{{ 'Lecturer Portal' if g.user.role == 'lecturer' else 'Student Portal' }}</small></a>
+      </div>
+      <button class="sidebar-toggle" type="button" aria-expanded="false" aria-controls="sidebar-panel" aria-label="Open menu">{{ icon('menu', 22) }}</button>
+    </div>
+    <div class="sidebar-panel" id="sidebar-panel">
+      <nav class="sidebar-nav" aria-label="Main navigation">
+        <span class="sidebar-section">Menu</span>
+        {% macro side_link(endpoints, url, icon_name, label) -%}
+        <a class="side-link{{ ' active' if ep in endpoints }}" {% if ep in endpoints %}aria-current="page"{% endif %} href="{{ url }}" title="{{ label }}">{{ icon(icon_name, 18) }}<span>{{ label }}</span></a>
+        {%- endmacro %}
+        {{ side_link(['dashboard'], url_for('dashboard'), 'grid', 'Dashboard') }}
+        {{ side_link(['courses', 'course', 'assignment', 'grades'], url_for('courses'), 'book', 'Courses') }}
+        {{ side_link(['security.messages'], url_for('security.messages'), 'mail', 'Messages') }}
+      </nav>
+      <div class="sidebar-bottom">
+        {% set in_account = ep in ['profile', 'security.settings_page', 'security.enroll_mfa'] %}
+        <details class="user-menu">
+          <summary class="sidebar-user{{ ' is-active' if in_account }}" title="Account menu">
+            <span class="avatar">{{ g.user.name[0]|upper }}</span>
+            <span class="sidebar-user-text"><strong>{{ g.user.name }}</strong><small>{{ g.user.role|capitalize }} &middot; 2026/27</small></span>
+            <span class="user-menu-chevron" aria-hidden="true">{{ icon('chevron', 16) }}</span>
+          </summary>
+          <div class="user-menu-panel">
+            <a class="user-menu-item{{ ' active' if ep == 'profile' }}" href="{{ url_for('profile') }}" {% if ep == 'profile' %}aria-current="page"{% endif %}>{{ icon('user', 17) }} My profile</a>
+            <a class="user-menu-item{{ ' active' if ep in ['security.settings_page', 'security.enroll_mfa'] }}" href="{{ url_for('security.settings_page') }}" {% if ep in ['security.settings_page', 'security.enroll_mfa'] %}aria-current="page"{% endif %}>{{ icon('lock', 17) }} Security</a>
+            <form method="post" action="{{ url_for('logout') }}">{{ portal.csrf_token }}<button class="user-menu-item user-menu-signout" type="submit">{{ icon('logout', 17) }} Sign out</button></form>
+          </div>
+        </details>
+      </div>
+    </div>
+  </aside>
+  <main id="main" class="page-container">
+    {% block flashes %}{% include '_flashes.html' %}{% endblock %}
+    {% block content %}{% endblock %}
+  </main>
+</div>
+{% else %}
+<header class="site-header">
+  <div class="header-inner">
+    <a class="brand" href="{{ url_for('login') }}">
+      <span class="brand-symbol">{{ icon('cap', 29) }}</span>
+      <span><strong>CAMPUS</strong><small>Student Portal</small></span>
+    </a>
+    <div class="header-right"><span class="academic-year">Academic year <strong>2026 / 27</strong></span><span class="header-label">Academic services</span></div>
+  </div>
+</header>
+<main id="main" class="public-container">
+  {{ self.flashes() }}
+  {{ self.content() }}
+</main>
+{% endif %}
+</body>
+</html>

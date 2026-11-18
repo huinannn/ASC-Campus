@@ -1,0 +1,9 @@
+{% extends '_auth_layout.html' %}
+{% block auth_story %}Your account is now<br><em>protected.</em>{% endblock %}
+{% block auth_badge %}SIGN UP &middot; COMPLETE{% endblock %}
+{% block auth_title %}Save your recovery codes{% endblock %}
+{% block auth_subtitle %}Your account is ready. Save these codes now: they are shown only once, and each one lets you sign in if your authenticator app is unavailable.{% endblock %}
+{% block auth_body %}
+{% include '_recovery_body.html' %}
+<a class="button full reference-submit" href="{{ url_for('login') }}">Continue to sign in</a>
+{% endblock %}

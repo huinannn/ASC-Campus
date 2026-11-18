@@ -1,0 +1,155 @@
+{% extends 'base.html' %}
+{% block content %}
+{% set student = g.user.role == 'student' %}
+{% set sub = submissions[0] if (student and submissions) else none %}
+
+<nav class="breadcrumb" aria-label="Breadcrumb"><a href="{{ url_for('courses') }}">Courses</a><span aria-hidden="true">›</span><a href="{{ url_for('course', course_id=item.course_id) }}">{{ item.code }} &middot; {{ item.course }}</a></nav>
+<div class="assignment-head">
+  <span class="assignment-icon">{{ icon('upload', 24) }}</span>
+  <div><h1>{{ item.title }}</h1></div>
+  {% if not student %}<a class="button secondary assignment-edit" href="#edit-assignment" data-dialog-open="edit-assignment">{{ icon('file', 17) }} Edit assignment</a>{% endif %}
+</div>
+
+<section class="assignment-info">
+  <dl class="info-lines">
+    <div><dt>Due:</dt><dd>{{ info.due }}</dd></div>
+    <div><dt>Course:</dt><dd>{{ item.code }} &middot; {{ item.course }}</dd></div>
+    <div><dt>Accepted files:</dt><dd>PDF or Word (.docx), up to 5 MB</dd></div>
+  </dl>
+  <div class="info-brief prose">{{ item.description }}</div>
+</section>
+
+{% if student %}
+  <div class="submission-actions">
+    {% if not sub %}
+      <a class="button" href="#upload" data-dialog-open="upload">{{ icon('upload', 17) }} Add submission</a>
+    {% elif sub.grade is none %}
+      <a class="button secondary" href="#upload" data-dialog-open="upload">{{ icon('upload', 17) }} Edit submission</a>
+      <a class="button secondary danger" href="#remove" data-dialog-open="remove">{{ icon('close', 17) }} Remove submission</a>
+    {% endif %}
+  </div>
+
+  <h2 class="status-heading">Submission status</h2>
+  <table class="status-table">
+    <tbody>
+      <tr><th scope="row">Submission status</th>
+        <td class="{{ 'tone-good' if sub }}">{{ 'Submitted for grading' if sub else 'No submission yet' }}</td></tr>
+      <tr><th scope="row">Grading status</th>
+        <td class="{{ 'tone-good' if sub and sub.grade is not none }}">{{ 'Graded' if sub and sub.grade is not none else 'Not graded' }}</td></tr>
+      <tr><th scope="row">{{ 'Submitted' if sub else 'Time remaining' }}</th>
+        <td class="tone-{{ info.timing[1] }}">{{ info.timing[0] }}</td></tr>
+      <tr><th scope="row">Last modified</th><td>{{ info.modified if sub else '-' }}</td></tr>
+      <tr><th scope="row">File submissions</th>
+        <td>{% if sub %}{% set is_docx = sub.filename.lower().endswith('.docx') %}
+          <a class="status-file" href="{{ url_for('download', submission_id=sub.id) }}">
+            <span class="file-badge {{ 'docx' if is_docx else 'pdf' }}">{{ 'DOCX' if is_docx else 'PDF' }}</span>
+            <span><strong>{{ sub.filename }}</strong><small>{{ info.file }}</small></span>
+            {{ icon('download', 18) }}
+          </a>{% else %}-{% endif %}</td></tr>
+      <tr><th scope="row">Grade</th><td class="{{ 'grade-strong' if sub and sub.grade is not none }}">{{ (sub.grade|string + ' / 100') if sub and sub.grade is not none else '-' }}</td></tr>
+      <tr><th scope="row">Feedback</th><td class="prose">{{ (sub.feedback if sub and sub.feedback) or 'No feedback yet.' }}</td></tr>
+    </tbody>
+  </table>
+
+  {# Pop-ups for add / edit and remove. Without JavaScript the buttons jump to these sections (#upload, #remove). #}
+  {% if not sub or sub.grade is none %}
+  <dialog id="upload" class="compose-dialog" aria-labelledby="upload-title">
+    {% set upload_title = 'Edit submission' if sub else 'Add submission' %}
+    {% set upload_hint = 'The new file replaces your current one.' if sub else 'Upload your completed work for grading.' %}
+    <form method="post" enctype="multipart/form-data" data-loading="Uploading and scanning for viruses…">
+      {{ portal.csrf_token }}
+      <div class="dialog-head">
+        <div><h2 id="upload-title">{{ upload_title }}</h2><p>{{ upload_hint }}</p></div>
+        <button class="dialog-close" type="button" data-dialog-close aria-label="Close">{{ icon('close', 18) }}</button>
+      </div>
+      <div class="dialog-body">{% include '_upload_field.html' %}</div>
+      <div class="dialog-actions">
+        <button class="button secondary" type="button" data-dialog-close>Cancel</button>
+        <button class="button" type="submit">{{ 'Save changes' if sub else 'Submit' }} {{ icon('upload', 17) }}</button>
+      </div>
+    </form>
+  </dialog>
+  {% endif %}
+  {% if sub and sub.grade is none %}
+  <dialog id="remove" class="compose-dialog confirm-dialog" aria-labelledby="remove-title">
+    <form method="post" action="{{ url_for('remove_submission', submission_id=sub.id) }}">
+      {{ portal.csrf_token }}
+      <div class="dialog-head">
+        <div><h2 id="remove-title">Remove submission?</h2><p>{{ sub.filename }} will be deleted. You can submit again before the due date.</p></div>
+        <button class="dialog-close" type="button" data-dialog-close aria-label="Close">{{ icon('close', 18) }}</button>
+      </div>
+      <div class="dialog-actions">
+        <button class="button secondary" type="button" data-dialog-close>Cancel</button>
+        <button class="button danger-solid" type="submit">Remove</button>
+      </div>
+    </form>
+  </dialog>
+  {% endif %}
+
+{% else %}
+  <dialog id="edit-assignment" class="compose-dialog" aria-labelledby="edit-assignment-title">
+    <form method="post" action="{{ url_for('edit_assignment', assignment_id=item.id) }}" data-detect-changes>
+      {{ portal.csrf_token }}
+      <div class="dialog-head">
+        <div><h2 id="edit-assignment-title">Edit assignment</h2><p>Students see the changes straight away.</p></div>
+        <button class="dialog-close" type="button" data-dialog-close aria-label="Close">{{ icon('close', 18) }}</button>
+      </div>
+      <div class="dialog-body">{% with a=item, prefix='edit' %}{% include '_assignment_fields.html' %}{% endwith %}</div>
+      <div class="dialog-actions">
+        <button class="button secondary" type="button" data-dialog-close>Cancel</button>
+        <button class="button" type="submit">Save changes {{ icon('check', 17) }}</button>
+      </div>
+    </form>
+  </dialog>
+  <section class="panel section-gap">
+    <div class="panel-heading"><div><h2>Student submissions</h2><p>Click a row to download the file and record the grade and feedback.</p></div><span class="count-badge">{{ submissions|length }} total</span></div>
+    <div class="table-scroll">
+      <table class="row-link-table submissions-table">
+        <thead><tr><th scope="col">Student</th><th scope="col">Submitted</th><th scope="col">File</th><th scope="col">Status</th></tr></thead>
+        <tbody>
+          {% for s in submissions %}
+          {% set is_docx = s.filename.lower().endswith('.docx') %}
+          <tr>
+            <td><a class="row-link student-cell" href="#grade-{{ s.id }}" data-dialog-open="grade-{{ s.id }}"><span class="avatar">{{ s.student[0]|upper }}</span><strong>{{ s.student }}</strong></a></td>
+            <td class="date-cell">{{ s.submitted[:16] }} UTC</td>
+            <td><span class="file-chip"><span class="file-badge small {{ 'docx' if is_docx else 'pdf' }}">{{ 'DOCX' if is_docx else 'PDF' }}</span>{{ s.filename }}</span></td>
+            <td><span class="status {{ 'graded' if s.grade is not none else 'pending' }}">{{ (s.grade|string + ' / 100') if s.grade is not none else 'Awaiting review' }}</span></td>
+          </tr>
+          {% else %}
+          <tr><td colspan="4"><div class="empty-state compact">{{ icon('file', 28) }}<h3>No submissions yet</h3><p>Student submissions will appear here.</p></div></td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  {# One grading pop-up per submission (opens from its row; without JavaScript the row link jumps to it). #}
+  {% for s in submissions %}
+  {% set is_docx = s.filename.lower().endswith('.docx') %}
+  <dialog id="grade-{{ s.id }}" class="compose-dialog grade-dialog" aria-labelledby="grade-title-{{ s.id }}">
+    <form method="post" action="{{ url_for('grade', submission_id=s.id) }}" data-detect-changes>
+      {{ portal.csrf_token }}
+      <div class="dialog-head">
+        <div class="submission-person"><span class="avatar">{{ s.student[0]|upper }}</span><div><h2 id="grade-title-{{ s.id }}">{{ s.student }}</h2><p>Submitted {{ s.submitted }} UTC</p></div></div>
+        <button class="dialog-close" type="button" data-dialog-close aria-label="Close">{{ icon('close', 18) }}</button>
+      </div>
+      <div class="dialog-body">
+        <a class="status-file" href="{{ url_for('download', submission_id=s.id) }}">
+          <span class="file-badge {{ 'docx' if is_docx else 'pdf' }}">{{ 'DOCX' if is_docx else 'PDF' }}</span>
+          <span><strong>{{ s.filename }}</strong><small>Download submission</small></span>
+          {{ icon('download', 18) }}
+        </a>
+        <div class="grading-grid">
+          <div><label for="grade-{{ s.id }}-value">Grade <span class="field-optional">/ 100</span></label><input id="grade-{{ s.id }}-value" type="number" name="grade" min="0" max="100" step="1" value="{{ s.grade if s.grade is not none else '' }}" required data-track></div>
+          <div><label for="feedback-{{ s.id }}">Lecturer feedback</label><textarea id="feedback-{{ s.id }}" name="feedback" maxlength="2000" rows="5" placeholder="Share feedback on this submission" data-track>{{ s.feedback }}</textarea></div>
+        </div>
+      </div>
+      <div class="dialog-actions">
+        <button class="button secondary" type="button" data-dialog-close>Cancel</button>
+        <button class="button" type="submit">Save grade &amp; feedback {{ icon('check', 17) }}</button>
+      </div>
+    </form>
+  </dialog>
+  {% endfor %}
+{% endif %}
+{% endblock %}

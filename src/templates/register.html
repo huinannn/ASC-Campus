@@ -1,0 +1,73 @@
+{% extends 'base.html' %}
+{% block body_class %}reference-login auth-split reference-register{% endblock %}
+{% block flashes %}{% endblock %}
+{% block content %}
+<div class="reference-layout">
+  <section class="reference-story" aria-labelledby="register-welcome">
+    <a class="reference-brand" href="{{ url_for('login') }}"><span class="reference-mark">{{ icon('cap',24) }}</span><span>Campus</span></a>
+    <div class="reference-story-copy">
+      <span class="reference-eyebrow">STUDENT &amp; LECTURER PORTAL</span>
+      <h1 id="register-welcome">Start your learning<em>journey.</em></h1>
+      <p>Students: submit assignments and view your results.<br>Lecturers: review work, assign grades and give feedback.</p>
+    </div>
+    <span class="reference-story-footer">COURSES &middot; ASSIGNMENTS &middot; GRADES</span>
+    <span class="reference-star" aria-hidden="true">&#10035;</span>
+  </section>
+  <section class="reference-signin" aria-labelledby="register-title">
+    <div class="reference-form-inner">
+      <header class="reference-form-heading"><span class="reference-badge">STUDENT / LECTURER</span><h2 id="register-title">Create your account</h2><p class="reference-subtitle">Register as a student or join as an invited lecturer.</p></header>
+      {% include '_flashes.html' %}
+      <form method="post" class="reference-register-form signup-form" data-steps>
+        {{ portal.csrf_token }}<input type="hidden" name="captcha_token" value="{{ captcha_token }}">
+        <ol class="stepper" hidden>
+          <li data-step-marker="1"><button type="button" data-step-go="1" disabled><span class="stepper-dot"><span class="stepper-num">1</span>{{ icon('check',13) }}</span><span class="stepper-label">Your details</span></button></li>
+          <li data-step-marker="2"><button type="button" data-step-go="2" disabled><span class="stepper-dot"><span class="stepper-num">2</span>{{ icon('check',13) }}</span><span class="stepper-label">Sign-in details</span></button></li>
+          <li data-step-marker="3"><button type="button" data-step-go="3" disabled><span class="stepper-dot"><span class="stepper-num">3</span>{{ icon('check',13) }}</span><span class="stepper-label">Security check</span></button></li>
+        </ol>
+        <p class="sr-only" aria-live="polite" data-step-status></p>
+
+        <fieldset class="signup-step" data-step="1">
+          <legend class="signup-step-title"><span>Step 1 of 3</span>Your details</legend>
+          <label for="name">Full name</label><input id="name" name="name" placeholder="Enter your full name" minlength="2" maxlength="80" autocomplete="name" required>
+          <label for="email">Email address</label><input id="email" name="email" type="email" placeholder="you@example.com" pattern="[^\s@]+@[^\s@]+\.[^\s@]+" maxlength="160" autocomplete="email" required data-msg-pattern="Enter a valid email address, like you@example.com.">
+          <label for="role">Account type</label><select id="role" name="role" data-enhance="menu" data-role-select required data-msg-required="Select your account type."><option value="" selected disabled>Select account type</option><option value="student" data-description="Submit assignments and view your grades">Student</option><option value="lecturer" data-description="Review work and grade. Invitation required">Lecturer</option></select>
+          <div class="role-panel role-panel-lecturer" data-role-panel="lecturer">
+            <label for="invite">Lecturer invitation code</label><input id="invite" name="invite" placeholder="Enter your invitation code" maxlength="100" autocomplete="off" data-required-when-shown data-msg-required="Enter the invitation code from your course coordinator.">
+          </div>
+        </fieldset>
+
+        <fieldset class="signup-step" data-step="2">
+          <legend class="signup-step-title"><span>Step 2 of 3</span>Sign-in details</legend>
+          <label for="username">Username</label><input id="username" name="username" placeholder="Choose a username" pattern="[a-z0-9._-]{3,50}" maxlength="50" autocomplete="username" required data-msg-pattern="Use 3-50 lowercase letters, digits, dots, hyphens or underscores.">
+          <div class="field-head"><label for="password">Password</label><span class="password-strength" data-strength-for="password" aria-live="polite" hidden><strong></strong><span class="strength-dots" aria-hidden="true"><i></i><i></i><i></i></span></span></div>
+          <input id="password" name="password" type="password" placeholder="Create a password" minlength="12" maxlength="128" autocomplete="new-password" required aria-describedby="password-meter" data-checklist>
+          <div class="password-meter" id="password-meter" data-password-meter="password">
+            <ul class="password-rules">
+              <li data-rule="length"><span class="sr-only"></span>At least 12 characters</li>
+              <li data-rule="case"><span class="sr-only"></span>Upper and lower case letters</li>
+              <li data-rule="number"><span class="sr-only"></span>A number</li>
+              <li data-rule="symbol"><span class="sr-only"></span>A symbol</li>
+            </ul>
+          </div>
+          <label for="confirm">Confirm password</label><input id="confirm" name="confirm_password" type="password" placeholder="Re-enter your password" minlength="12" maxlength="128" autocomplete="new-password" required data-match="password" data-msg-required="Re-enter your password." data-msg-match="Passwords do not match.">
+        </fieldset>
+
+        <fieldset class="signup-step" data-step="3">
+          <legend class="signup-step-title"><span>Step 3 of 3</span>Security check</legend>
+          <span class="register-field-label">Security challenge</span>
+          <div class="captcha-row"><img src="{{ url_for('security.captcha_image',token=captcha_token) }}" width="300" height="80" alt="Six-character registration security code"><a class="captcha-refresh" href="{{ url_for('security.register') }}" data-refresh-url="{{ url_for('security.captcha_refresh') }}" data-expires-in="{{ captcha_ttl }}" aria-label="Get a different code" title="Get a different code">{{ icon('refresh',18) }}</a></div>
+          <label for="captcha">Enter the security code</label><input id="captcha" name="captcha" placeholder="6 characters" maxlength="6" minlength="6" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" required data-msg-required="Enter the security code shown in the image.">
+        </fieldset>
+
+        <div class="step-nav">
+          <button class="button secondary step-back" type="button" data-step-back hidden> Back</button>
+          <button class="button reference-submit step-next" type="button" data-step-next hidden>Next</button>
+          <button class="button full reference-submit step-submit" type="submit">Continue to verification</button>
+        </div>
+      </form>
+      <p class="reference-help">Already have an account? <a class="text-link" href="{{ url_for('login') }}">Sign in</a></p>
+      <div class="reference-roles">Student &middot; Lecturer</div>
+    </div>
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,17 @@
+{% extends '_auth_layout.html' %}
+{% block auth_story %}Start your<br>learning<br><em>journey.</em>{% endblock %}
+{% block auth_badge %}SIGN UP &middot; STEP 2 OF 3{% endblock %}
+{% block auth_title %}Verify your email{% endblock %}
+{% block auth_subtitle %}Enter the 6-digit code sent to {{ email }}. If you don't see it, check your spam folder.{% endblock %}
+{% block auth_body %}
+<form method="post" class="reference-login-form">
+  {{ portal.csrf_token }}
+  <label for="code">Verification code</label>
+  <input id="code" name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required autofocus placeholder="6-digit code" data-msg-required="Enter the 6-digit code from the email." data-msg-pattern="Enter the 6-digit code from the email.">
+  <button class="button full reference-submit" type="submit">Verify and continue</button>
+</form>
+<form method="post" action="{{ url_for('security.resend_code') }}" class="resend-form">
+  {{ portal.csrf_token }}
+  <span>Didn't get it?</span> <button class="text-button" type="submit">Send a new code</button> <span class="field-help">(once a minute)</span>
+</form>
+{% endblock %}

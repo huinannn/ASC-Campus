@@ -1,0 +1,7 @@
+Flask>=3.1,<4
+waitress>=3.0,<4
+pyotp>=2.9,<3
+qrcode>=8.2,<9
+python-dotenv>=1.0,<2
+certifi>=2024.2
+requests>=2.32,<3

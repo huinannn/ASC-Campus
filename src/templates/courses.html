@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="page-heading">
+  <div>
+    <span class="eyebrow">{{ 'MY STUDIES' if g.user.role == 'student' else 'TEACHING' }}</span>
+    <h1>Courses</h1>
+    <p>{{ 'Open a course to see its assignments, your submissions and grades.' if g.user.role == 'student' else 'Open a course to see its assignments and what is waiting to be graded.' }}</p>
+  </div>
+</div>
+
+<div class="course-grid">
+  {% for course, s in items %}
+  <a class="course-card" href="{{ url_for('course', course_id=course.id) }}">
+    <div class="course-card-top">
+      <span class="course-monogram">{{ icon('book', 22) }}</span>
+      <span class="course-code">{{ course.code }}</span>
+    </div>
+    <h2>{{ course.title }}</h2>
+    <p class="course-card-lecturer">{{ course.lecturer }}</p>
+    {% if g.user.role == 'student' %}
+    <progress class="course-progress" value="{{ s.submitted }}" max="{{ s.assignments or 1 }}" aria-label="{{ s.submitted }} of {{ s.assignments }} assignments submitted"></progress>
+    <dl class="course-card-stats">
+      <div><dt>Submitted</dt><dd>{{ s.submitted }} / {{ s.assignments }}</dd></div>
+      <div><dt>Graded</dt><dd>{{ s.graded }}</dd></div>
+      <div><dt>Average</dt><dd>{{ (s.average|string + ' / 100') if s.average is not none else '-' }}</dd></div>
+    </dl>
+    {% else %}
+    <dl class="course-card-stats">
+      <div><dt>Students</dt><dd>{{ s.students }}</dd></div>
+      <div><dt>Assignments</dt><dd>{{ s.assignments }}</dd></div>
+      <div><dt>To review</dt><dd>{{ s.to_review }}</dd></div>
+    </dl>
+    {% endif %}
+  </a>
+  {% else %}
+  <div class="panel"><div class="empty-state">{{ icon('book', 30) }}<h3>No courses yet</h3><p>Your coordinator needs to assign your courses first.</p></div></div>
+  {% endfor %}
+</div>
+{% endblock %}

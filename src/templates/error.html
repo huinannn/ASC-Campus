@@ -1,0 +1,5 @@
+{% extends 'base.html' %}
+{% block body_class %}error-page{% endblock %}
+{% block content %}
+<section class="panel error-panel"><span class="error-code">{{ code }}</span><span class="icon-tile">{{ icon('info',28) }}</span><h1>{{ 'Access restricted' if code == 403 else ('Page not available' if code == 404 else ('File too large' if code == 413 else 'Unable to complete your request')) }}</h1><p>{{ message }}</p><a class="button" href="{{ url_for('dashboard') }}"> {{ 'Back to dashboard' if g.user else 'Back to sign in' }}</a></section>
+{% endblock %}

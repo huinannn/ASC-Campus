@@ -1,0 +1,15 @@
+{% extends '_auth_layout.html' %}
+{% block auth_badge %}TWO-STEP SIGN IN{% endblock %}
+{% block auth_title %}Verify it's you{% endblock %}
+{% block auth_subtitle %}Your password was accepted. Enter the 6-digit code from your authenticator app, or one of your recovery codes.{% endblock %}
+{% block auth_body %}
+<form method="post" class="reference-login-form">
+  {{ portal.csrf_token }}
+  <label for="code">Authenticator or recovery code</label>
+  <input id="code" name="code" maxlength="32" autocomplete="one-time-code" required autofocus placeholder="6-digit code or recovery code" data-msg-required="Enter your authenticator or recovery code.">
+  <div class="step-nav">
+    <a class="button secondary step-back" href="{{ url_for('login') }}">Start again</a>
+    <button class="button reference-submit" type="submit">Verify</button>
+  </div>
+</form>
+{% endblock %}

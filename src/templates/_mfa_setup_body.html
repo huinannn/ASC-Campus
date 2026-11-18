@@ -1,0 +1,7 @@
+{# Authenticator setup steps, QR, key and code form. Used by mfa_setup.html (signed in) and mfa_setup_register.html. #}
+<ol class="setup-steps mfa-steps"><li>Open your authenticator app and add an account.</li><li>Scan this QR code, or enter the setup key manually.</li><li>Enter the current six-digit code to confirm setup.</li></ol>
+<div class="qr-panel mfa-qr"><img src="{{ qr_url }}" width="220" height="220" alt="Campus authenticator setup QR code"><span class="register-field-label">Manual setup key</span><div class="copy-field"><code class="setup-key" id="setup-key">{{ secret }}</code><button class="button secondary copy-button" type="button" data-copy="setup-key" hidden>Copy</button></div></div>
+<div class="mfa-form"><form method="post">{{ portal.csrf_token }}<label for="code">Authenticator code</label>
+<input id="code" name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required placeholder="6-digit code" data-msg-required="Enter the 6-digit code from your app." data-msg-pattern="Enter the 6-digit code from your app.">
+<div class="form-actions">{% if not registration %}<a class="button secondary" href="{{ url_for('security.settings_page') }}">Cancel</a>{% endif %}<button class="button{{ ' full reference-submit' if registration }}" type="submit">{{ 'Complete registration' if registration else 'Enable MFA' }}</button></div></form>
+<p class="field-help">Keep the setup key private. Recovery codes appear once, after you confirm.</p></div>

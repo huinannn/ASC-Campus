@@ -1,0 +1,30 @@
+{# Shared sign-in style layout for every logged-out step: story panel on the left, form on the right.
+   Child templates fill: auth_eyebrow, auth_story, auth_badge, auth_title, auth_subtitle, auth_body. #}
+{% extends 'base.html' %}
+{% block body_class %}reference-login auth-split auth-step{% endblock %}
+{% block flashes %}{% endblock %}
+{% block content %}
+<div class="reference-layout">
+  <section class="reference-story" aria-hidden="false">
+    <a class="reference-brand" href="{{ url_for('login') }}"><span class="reference-mark">{{ icon('cap',24) }}</span><span>Campus</span></a>
+    <div class="reference-story-copy">
+      <span class="reference-eyebrow">{% block auth_eyebrow %}STUDENT &amp; LECTURER PORTAL{% endblock %}</span>
+      <h1>{% block auth_story %}Welcome back to<br><em>Campus.</em>{% endblock %}</h1>
+      <p>Students: submit assignments and view your results.<br>Lecturers: review work, assign grades and give feedback.</p>
+    </div>
+    <span class="reference-story-footer">COURSES &middot; ASSIGNMENTS &middot; GRADES</span>
+    <span class="reference-star" aria-hidden="true">&#10035;</span>
+  </section>
+  <section class="reference-signin" aria-labelledby="auth-title">
+    <div class="reference-form-inner">
+      <header class="reference-form-heading">
+        <span class="reference-badge">{% block auth_badge %}STUDENT / LECTURER{% endblock %}</span>
+        <h2 id="auth-title">{% block auth_title %}{% endblock %}</h2>
+        <p class="reference-subtitle">{% block auth_subtitle %}{% endblock %}</p>
+      </header>
+      {% include '_flashes.html' %}
+      <div class="auth-body">{% block auth_body %}{% endblock %}</div>
+    </div>
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,3 @@
+{# Server messages (flash). Pages with their own layout include this where it fits. #}
+{% from 'components.html' import icon %}
+{% with messages = get_flashed_messages(with_categories=true) %}{% for category,message in messages %}<div class="notice {{ category }}" role="{{ 'alert' if category == 'error' else 'status' }}">{{ icon('info' if category in ('error', 'info') else 'check',19) }}<span>{{ message }}</span></div>{% endfor %}{% endwith %}

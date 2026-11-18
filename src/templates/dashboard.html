@@ -1,0 +1,55 @@
+{% extends 'base.html' %}
+{% block content %}
+{% set student = g.user.role == 'student' %}
+{% set name_parts = g.user.name.split() %}
+<div class="page-heading"><div><span class="eyebrow">{{ g.user.role|upper }} WORKSPACE</span><h1>Dashboard</h1></div></div>
+
+<section class="welcome-panel">
+  <div>
+    <h2>Welcome, {{ name_parts[1] if name_parts|length > 1 and name_parts[0].endswith('.') else name_parts[0] }}.</h2>
+    <p>{% if student %}{% if upcoming %}Your next deadline is <strong>{{ upcoming[0].title }}</strong> on {{ upcoming[0].due }}.{% else %}You have no upcoming deadlines. Nice work.{% endif %}
+       {% else %}{% if to_review %}You have <strong>{{ to_review }}</strong> submission{{ '' if to_review == 1 else 's' }} waiting to be graded.{% else %}Everything is graded. Nice work.{% endif %}{% endif %}</p>
+  </div>
+</section>
+
+<section class="stats" aria-label="Overview">
+  {% for label, value, icon_name, link in stats %}
+  <a class="stat stat-link" href="{{ link }}"><span class="stat-icon tone-{{ loop.index }}">{{ icon(icon_name, 23) }}</span><div><span class="stat-label">{{ label }}</span><strong>{{ value }}</strong></div></a>
+  {% endfor %}
+</section>
+
+<div class="dashboard-columns">
+  <section class="panel" id="recent">
+    <div class="panel-heading"><div><h2>Recent submissions</h2><p>{{ 'Your 3 most recent submissions.' if student else 'The 3 most recent submissions from your students.' }}</p></div></div>
+    <ul class="dash-list">
+      {% for s in submissions %}
+      <li>
+        <a href="{{ url_for('assignment', assignment_id=s.assignment_id) }}">
+          <span class="dash-list-main"><strong>{{ s.title }}</strong><small><span class="course-code">{{ s.code }}</span>{% if not student %} {{ s.student }} &middot;{% endif %} {{ s.submitted[:10] }}</small></span>
+          <span class="status {{ 'graded' if s.grade is not none else 'pending' }}">{{ (s.grade|string + ' / 100') if s.grade is not none else 'Awaiting review' }}</span>
+        </a>
+      </li>
+      {% else %}
+      <li class="dash-empty">{{ icon('upload', 26) }}<span>{{ 'Your submitted work will appear here.' if student else 'Student work will appear here after submission.' }}</span></li>
+      {% endfor %}
+    </ul>
+  </section>
+
+  <section class="panel" id="upcoming">
+    <div class="panel-heading"><div><h2>Upcoming deadlines</h2><p>{{ 'Assignments you still need to submit.' if student else 'Assignments due in your courses.' }}</p></div></div>
+    <ul class="dash-list">
+      {% for a in upcoming %}
+      {% set d = days[a.id]|int %}
+      <li>
+        <a href="{{ url_for('assignment', assignment_id=a.id) }}">
+          <span class="dash-list-main"><strong>{{ a.title }}</strong><small><span class="course-code">{{ a.code }}</span> Due {{ a.due }}{% if not student %} &middot; {{ a.submitted }} / {{ a.enrolled }} submitted{% endif %}</small></span>
+          <span class="status {{ 'overdue' if d <= 3 else 'inactive' }}">{{ 'Due today' if d == 0 else ('Tomorrow' if d == 1 else 'In ' ~ d ~ ' days') }}</span>
+        </a>
+      </li>
+      {% else %}
+      <li class="dash-empty">{{ icon('check', 26) }}<span>No upcoming deadlines.</span></li>
+      {% endfor %}
+    </ul>
+  </section>
+</div>
+{% endblock %}

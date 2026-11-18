@@ -1,0 +1,8 @@
+{# Title, due date and brief for adding or editing an assignment. Pass `a` (an assignment) to prefill. #}
+<label for="{{ prefix }}-title">Title</label>
+<input id="{{ prefix }}-title" name="title" value="{{ a.title if a else '' }}" minlength="3" maxlength="150" required data-track>
+<label for="{{ prefix }}-due">Due date</label>
+<input id="{{ prefix }}-due" name="due" type="date" value="{{ a.due if a else '' }}" required data-track data-min="{{ today_iso }}" data-msg-min="Choose a due date of today or later." data-msg-required="Choose a due date.">
+<label for="{{ prefix }}-description">Brief</label>
+<textarea id="{{ prefix }}-description" name="description" rows="6" maxlength="2000" required placeholder="What students need to do and submit" data-track>{{ a.description if a else '' }}</textarea>
+<p class="char-count" data-count-for="{{ prefix }}-description" aria-live="polite"></p>
