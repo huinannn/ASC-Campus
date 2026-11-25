@@ -1,5 +1,12 @@
 .venv/
+venv/
 data/
 __pycache__/
 *.pyc
 .env
+uploads/
+uploads_secure/
+semgrep-results.json
+semgrep-results.txt
+*.pem
+*.key
